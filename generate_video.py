@@ -1,6 +1,6 @@
 """
 generate_video.py
-v9.2 - Composición elevada para mejor respiro visual y zonas seguras de TikTok.
+v9.3 - CTA simplificado (sin prueba gratis), rotación de frases finales, videos de 20s.
 """
 
 import PIL.Image as _pil_img
@@ -64,8 +64,13 @@ TAROT_MEANINGS = {
     "El Mundo": "culminación, éxito, logros, plenitud",
 }
 
-# CTA optimizado para perfil de TikTok
-CTA_FINAL = "Si querés saber qué te depara el destino, tocá el enlace en mi perfil y empezá tu prueba gratis de 7 días."
+# CTA simplificado: solo invita a la web, sin prometer prueba gratis
+CTA_FINAL_OPTIONS = [
+    "Si querés saber qué te depara el destino, tocá el enlace en mi perfil y sacá tu carta gratis.",
+    "No dejes que la energía del día se te pase. Entrá al link de mi perfil y descubrí tu carta de hoy.",
+    "El universo tiene un mensaje para vos. Tocá el link en mi perfil y leé tu carta gratis.",
+    "¿Querés conocer tu destino? Tocá el enlace en mi perfil. Es gratis."
+]
 
 SIGN_CARD_OFFSETS = [0, 7, 14, 3, 10, 17, 4, 11, 18, 5, 12, 19]
 
@@ -153,7 +158,9 @@ JSON:
     if not data:
         data = {"title": f"{signo['nombre'].upper()} HOY | {card}", "lectura": f"{signo['nombre']}, la energía de {card} te invita a reflexionar sobre {significado_carta}. Es un momento clave para tomar decisiones.", "description": "Tarot"}
 
-    data["script"] = f"{data['lectura']} {CTA_FINAL}"
+    # Elegimos un CTA aleatorio de la lista
+    cta_elegido = random.choice(CTA_FINAL_OPTIONS)
+    data["script"] = f"{data['lectura']} {cta_elegido}"
     data["tags"] = ["tarot", signo['nombre'].lower(), "tarot gratis", "horoscopo"]
     return data
 
@@ -192,13 +199,11 @@ def _create_overlay_image(signo: dict, card: str, out_path: str):
     img = Image.new("RGBA", (w, h), (0,0,0,0))
     draw = ImageDraw.Draw(img)
     
-    # Gradientes en los bordes (Safe Zones)
     for y in range(280):
         draw.line([(0, y), (w, y)], fill=(*C_BG_DEEP, int(230 * (1 - (y/280)))))
     for y in range(h-280, h):
         draw.line([(0, y), (w, y)], fill=(*C_BG_DEEP, int(230 * ((y - (h-280))/280))))
     
-    # TEXTOS ARRIBA (Subidos para evitar UI)
     font_sign, font_card, _ = _load_fonts(55, 40, 20)
     signo_text = signo['nombre'].upper()
     bbox = draw.textbbox((0, 0), signo_text, font=font_sign)
@@ -210,11 +215,9 @@ def _create_overlay_image(signo: dict, card: str, out_path: str):
     draw.text(((w - (bbox[2]-bbox[0]))//2+2, 272), card_text, font=font_card, fill=(0,0,0,200))
     draw.text(((w - (bbox[2]-bbox[0]))//2, 270), card_text, font=font_card, fill=C_TEXT)
 
-    # CARTA EN EL CENTRO (Subida 120px)
     card_w, card_h = 440, 660
     card_x, card_y = (w - card_w) // 2, 350 
     
-    # Recuadro por si falla la imagen
     draw.rectangle([(card_x, card_y), (card_x + card_w, card_y + card_h)], fill=C_BG_DEEP, outline=C_GOLD, width=6)
     draw.rectangle([(card_x+8, card_y+8), (card_x + card_w-8, card_y + card_h-8)], outline=C_GOLD_LIGHT, width=2)
     
@@ -227,7 +230,6 @@ def _create_overlay_image(signo: dict, card: str, out_path: str):
             draw.rectangle([(card_x, card_y), (card_x + card_w, card_y + card_h)], outline=C_GOLD, width=6)
     except Exception as e: print(f"Error carta: {e}")
 
-    # TEXTOS ABAJO (Subidos 50px para no chocar con la UI)
     font_big, _, font_sm = _load_fonts(50, 20, 24)
     l1 = "Tu carta del día GRATIS en:"
     bbox = draw.textbbox((0, 0), l1, font=font_sm)
